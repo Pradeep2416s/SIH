@@ -6,36 +6,19 @@ import { Label } from "@/components/ui/label";
 import { Search } from "lucide-react";
 import { StatusBadge } from "@/components/StatusBadge";
 import { RiskIndicator } from "@/components/RiskIndicator";
-
-const mockComplaints = [
-  {
-    id: "FMS-234567",
-    date: "2024-01-15",
-    issueType: "Power Outage",
-    location: "Trivandrum, Pattom",
-    status: "resolved" as const,
-    risk: "medium" as const
-  },
-  {
-    id: "FMS-234568",
-    date: "2024-01-18",
-    issueType: "Voltage Fluctuation",
-    location: "Kochi, Edappally",
-    status: "in-progress" as const,
-    risk: "high" as const
-  },
-  {
-    id: "FMS-234569",
-    date: "2024-01-20",
-    issueType: "Damaged Equipment",
-    location: "Kozhikode, Calicut",
-    status: "pending" as const,
-    risk: "low" as const
-  }
-];
+import { useComplaints } from "@/hooks/useComplaints";
+import { formatIssueType } from "@/lib/complaints";
 
 export const TrackStatusTab = () => {
   const [searchId, setSearchId] = useState("");
+  const [submittedSearchId, setSubmittedSearchId] = useState("");
+  const { complaints, error } = useComplaints();
+  const filteredComplaints = submittedSearchId
+    ? complaints.filter(
+        (complaint) =>
+          complaint.id.toLowerCase() === submittedSearchId.trim().toLowerCase(),
+      )
+    : complaints;
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
@@ -56,7 +39,7 @@ export const TrackStatusTab = () => {
             />
           </div>
           <div className="flex items-end">
-            <Button>
+            <Button onClick={() => setSubmittedSearchId(searchId)}>
               <Search className="w-4 h-4 mr-2" />
               Search
             </Button>
@@ -64,10 +47,16 @@ export const TrackStatusTab = () => {
         </div>
       </Card>
 
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+
       <div>
         <h3 className="text-lg font-semibold mb-4">Recent Complaints</h3>
         <div className="space-y-4">
-          {mockComplaints.map((complaint) => (
+          {filteredComplaints.map((complaint) => (
             <Card key={complaint.id} className="p-6">
               <div className="flex items-start justify-between mb-4">
                 <div>
@@ -75,32 +64,41 @@ export const TrackStatusTab = () => {
                     <h4 className="font-bold text-lg">{complaint.id}</h4>
                     <StatusBadge status={complaint.status} />
                   </div>
-                  <p className="text-sm text-muted-foreground">Submitted on {complaint.date}</p>
+                  <p className="text-sm text-muted-foreground">
+                    Submitted on {new Date(complaint.createdAt).toLocaleString()}
+                  </p>
                 </div>
-                <RiskIndicator risk={complaint.risk} />
+                <RiskIndicator risk={complaint.urgency} />
               </div>
 
               <div className="grid md:grid-cols-2 gap-4 text-sm">
                 <div>
                   <p className="text-muted-foreground mb-1">Issue Type</p>
-                  <p className="font-medium">{complaint.issueType}</p>
+                  <p className="font-medium">{formatIssueType(complaint.issueType)}</p>
                 </div>
                 <div>
                   <p className="text-muted-foreground mb-1">Location</p>
                   <p className="font-medium">{complaint.location}</p>
                 </div>
-              </div>
-
-              <div className="mt-4 pt-4 border-t">
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">Last updated: 2 hours ago</span>
-                  <Button variant="ghost" size="sm">View Details</Button>
+                <div>
+                  <p className="text-muted-foreground mb-1">Description</p>
+                  <p className="font-medium">{complaint.description}</p>
                 </div>
               </div>
             </Card>
           ))}
+          {filteredComplaints.length === 0 && (
+            <Card className="p-6 text-center text-muted-foreground">
+              {submittedSearchId
+                ? `No complaint found with ID ${submittedSearchId}.`
+                : "No complaints have been submitted in this browser yet."}
+            </Card>
+          )}
         </div>
       </div>
+      <p className="text-xs text-muted-foreground">
+        Complaints are stored locally in this Chrome browser.
+      </p>
     </div>
   );
 };

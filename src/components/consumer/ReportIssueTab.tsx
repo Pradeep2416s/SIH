@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { Send } from "lucide-react";
+import { isComplaintUrgency, saveComplaint } from "@/lib/complaints";
 
 export const ReportIssueTab = () => {
   const { toast } = useToast();
@@ -21,13 +22,36 @@ export const ReportIssueTab = () => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const urgency = formData.urgency;
+
+    if (!formData.issueType || !isComplaintUrgency(urgency)) {
+      toast({
+        title: "Complete Required Selections",
+        description: "Select an issue type and urgency level before submitting.",
+        variant: "destructive",
+      });
+      return;
+    }
     
-    // Generate a mock complaint ID
-    const complaintId = `FMS-${Date.now().toString().slice(-6)}`;
+    let complaintId: string;
+    try {
+      const complaint = saveComplaint({ ...formData, urgency });
+      complaintId = complaint.id;
+    } catch (reason) {
+      toast({
+        title: "Unable to Save Complaint",
+        description:
+          reason instanceof Error
+            ? reason.message
+            : "Please check your browser storage settings and try again.",
+        variant: "destructive",
+      });
+      return;
+    }
     
     toast({
       title: "Complaint Submitted Successfully",
-      description: `Your complaint ID is ${complaintId}. We'll contact you shortly.`,
+      description: `Your complaint ID is ${complaintId}. It has been saved in this browser.`,
     });
 
     // Reset form
